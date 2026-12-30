@@ -1,0 +1,37 @@
+name: Build PCSX-ReARMed Android ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'emulator/pcsx_rearmed-r26l/**'
+      - '.github/workflows/build-android-core.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264"
+
+      - name: Build ARM64 core
+        run: |
+          cd emulator/pcsx_rearmed-r26l
+          "$ANDROID_HOME/ndk/26.3.11579264/ndk-build" \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=jni/Android.mk \
+            NDK_APPLICATION_MK=jni/Application.mk \
+            APP_ABI=arm64-v8a \
+            NDK_LIBS_OUT=../../native-libs
+
+      - name: Upload libretro
+        uses: actions/upload-artifact@v4
+        with:
+          name: mkt-libretro-android-arm64
+          path: native-libs/arm64-v8a/libretro.so
